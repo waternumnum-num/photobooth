@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<video id="cam" class="offscreen" playsinline muted autoplay></video>
+
+<div id="app">
+
+  <!-- หน้าแรก -->
+  <section class="screen" id="screen-home">
+    <div class="hero">
+      <div class="eyebrow">WELCOME</div>
+      <h1 id="home-title"></h1>
+      <p id="home-sub"></p>
+    </div>
+    <button class="btn btn-primary btn-xl" id="btn-enter">Enter</button>
+    <div id="demo-badge" class="demo-badge" hidden>DEMO MODE · ยังไม่ได้ตั้งค่า apiUrl (ไม่อัปโหลดจริง)</div>
+  </section>
+
+  <!-- เลือกโหมด -->
+  <section class="screen" id="screen-mode">
+    <header class="topbar"><button class="btn btn-ghost btn-sm" data-action="home">← กลับหน้าแรก</button></header>
+    <h2>เลือกโหมด</h2>
+    <div class="mode-list">
+      <button class="mode-card" id="btn-mode-photo">
+        <span class="ic">📷</span><b>โหมดถ่ายรูป</b><small>เลือกกรอบ ถ่ายรูป แล้วสแกน QR เก็บภาพ</small>
+      </button>
+      <button class="mode-card" id="btn-mode-wish">
+        <span class="ic">🎬</span><b>โหมดบันทึกคำอวยพร</b><small>บันทึกวิดีโอคำอวยพร ไม่เกิน 20 วินาที</small>
+      </button>
+    </div>
+  </section>
+
+  <!-- เลือก layout -->
+  <section class="screen" id="screen-layout">
+    <header class="topbar"><button class="btn btn-ghost btn-sm" data-action="home">← กลับหน้าแรก</button></header>
+    <h2>เลือกกรอบรูป</h2>
+    <div class="layout-grid" id="layout-grid"></div>
+    <button class="btn btn-primary btn-lg" id="btn-layout-enter" disabled>Enter</button>
+  </section>
+
+  <!-- ถ่ายรูป -->
+  <section class="screen" id="screen-shoot">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm" data-action="home">← กลับหน้าแรก</button>
+      <div id="shoot-progress" class="pill"></div>
+    </header>
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div id="countdown" class="countdown" hidden></div>
+    </div>
+    <button class="btn btn-primary btn-lg" id="btn-ready" disabled>Ready</button>
+  </section>
+
+  <!-- QR -->
+  <section class="screen" id="screen-qr">
+    <h2>สแกน QR เพื่อเก็บรูปของคุณ</h2>
+    <img id="qr-preview" alt="">
+    <div class="qr-box"><div id="qr-code"></div></div>
+    <p class="hint">เปิดกล้องมือถือแล้วสแกนได้เลย</p>
+    <button class="btn btn-primary btn-lg" id="btn-qr-done">เสร็จสิ้น</button>
+  </section>
+
+  <!-- บันทึกคำอวยพร -->
+  <section class="screen" id="screen-wish">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm" data-action="home">← กลับหน้าแรก</button>
+      <div id="wish-timer" class="pill">0:00 / 0:20</div>
+    </header>
+    <div class="wish-wrap">
+      <canvas id="wish-canvas"></canvas>
+      <div class="rec-badge" id="rec-badge" hidden>● REC</div>
+      <div class="progress"><i id="wish-bar"></i></div>
+      <div id="wish-countdown" class="countdown" hidden></div>
+    </div>
+    <div class="wish-actions">
+      <button class="btn btn-primary btn-lg" id="btn-wish-ready" disabled>Ready</button>
+      <button class="btn btn-danger btn-lg" id="btn-wish-stop" hidden>Stop</button>
+    </div>
+  </section>
+
+  <!-- ขอบคุณ -->
+  <section class="screen" id="screen-thanks">
+    <div class="hero">
+      <div class="big-emoji">💝</div>
+      <h1>ขอบคุณสำหรับคำอวยพร</h1>
+      <p>คำอวยพรของคุณถูกบันทึกเรียบร้อยแล้ว</p>
+    </div>
+    <button class="btn btn-primary btn-lg" id="btn-thanks-done">เสร็จสิ้น</button>
+  </section>
+
+  <!-- overlays -->
+  <div id="flash" class="flash"></div>
+  <div id="uploading" class="overlay" hidden>
+    <div class="card"><div class="spinner"></div><p>กำลังบันทึก กรุณารอสักครู่...</p></div>
+  </div>
+  <div id="popup" class="overlay" hidden>
+    <div class="card"><div class="check">✔</div><p id="popup-text">บันทึกสำเร็จ</p></div>
+  </div>
+  <div id="modal" class="overlay" hidden>
+    <div class="card">
+      <h3 id="modal-title"></h3>
+      <p id="modal-text"></p>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

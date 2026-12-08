@@ -1,0 +1,92 @@
+/* ==========================================================
+   ตั้งค่า Photobooth — แก้เฉพาะไฟล์นี้
+   ========================================================== */
+(function () {
+  // พิกัดช่องรูปบนผืนผ้าใบขนาด 1200 x 1800 (outW x outH)
+  const ONE = [{ x: 100, y: 120, w: 1000, h: 1300 }];
+  const FOUR = [
+    { x: 60,  y: 120, w: 520, h: 680 },
+    { x: 620, y: 120, w: 520, h: 680 },
+    { x: 60,  y: 840, w: 520, h: 680 },
+    { x: 620, y: 840, w: 520, h: 680 },
+  ];
+
+  window.CONFIG = {
+    eventTitle: 'Our Special Day',            // ชื่องาน (พิมพ์ลงบนกรอบและหน้าแรก)
+    eventSubtitle: 'Thank you for celebrating with us',
+
+    // URL ของ Apps Script Web App (ลงท้าย /exec) — ถ้ายังไม่ตั้งจะเข้า DEMO MODE (ไม่อัปโหลดจริง)
+    apiUrl: 'YOUR_SCRIPT_ID_URL',
+    token: 'CHANGE_ME_TOKEN',                 // ต้องตรงกับ TOKEN ใน Code.gs
+
+    camera: {
+      width: 1920, height: 1080, frameRate: 30,   // ถ้า N250 กระตุก ให้ลดเป็น 1280x720
+      deviceLabelHint: 'C922',                    // เลือกกล้องที่ชื่อมีข้อความนี้ (เว้นว่าง '' = กล้องเริ่มต้น)
+      rotate: 0,                                  // 0 = วางกล้องแนวนอนปกติ | 90 หรือ 270 = หมุนกล้องตั้งแนวตั้ง
+    },
+
+    photo: {
+      outW: 1200, outH: 1800,       // ขนาดภาพผลลัพธ์ (4x6 นิ้ว)
+      previewScale: 0.5,            // ขนาดพรีวิวบนจอ (ลดถ้าเครื่องช้า)
+      countdownSec: 5,              // นับถอยหลังก่อนถ่ายแต่ละภาพ
+      pauseAfterShotMs: 1200,       // หน่วงหลังถ่ายแต่ละภาพ (กรอบ 4 ภาพ)
+      quality: 0.92,                // คุณภาพ JPEG
+      mirrorPreview: true,          // พรีวิวแบบกระจก (ใช้กับช่องถ่ายรูปเท่านั้น)
+      mirrorOutput: false,          // ภาพที่บันทึก: false = ไม่กลับซ้ายขวา
+    },
+
+    video: {
+      maxSec: 20,                   // ความยาวสูงสุดของคำอวยพร
+      countdownSec: 0,              // นับถอยหลังก่อนอัด (0 = เริ่มทันทีเมื่อกด Ready)
+      width: 720, height: 1280,     // ขนาดวิดีโอ (แนวตั้ง 9:16)
+      fps: 30,
+      bitsPerSecond: 3000000,       // ~3 Mbps → 20 วินาที ≈ 7.5MB
+    },
+
+    qrTarget: 'view',               // 'view' = หน้าดูรูปใน Drive | 'download' = ลิงก์ดาวน์โหลดตรง
+    idleTimeoutSec: 90,             // ไม่มีใครแตะกี่วินาทีให้กลับหน้าแรก
+
+    upload: {
+      retries: 4,                   // ลองส่งซ้ำอัตโนมัติ
+      timeoutSec: 120,
+      saveLocalOnFail: true,        // ส่งไม่สำเร็จแล้วกด "ข้าม" → ดาวน์โหลดไฟล์เก็บในเครื่อง
+      alsoSaveLocal: false,         // true = สำรองลงเครื่องทุกไฟล์ (ไปที่โฟลเดอร์ Downloads)
+    },
+
+    /* กรอบ 6 แบบ: 1-3 = 1 ภาพ, 4-6 = 4 ภาพ
+       ใช้กรอบของคุณเอง: ใส่ overlay เป็น PNG โปร่งใส 1200x1800 เช่น 'frames/frame1.png'
+       (ถ้าไม่มีไฟล์ จะใช้กรอบที่วาดด้วยโค้ดแทนอัตโนมัติ) */
+    themes: [
+      { id: 1, name: 'Classic', slots: ONE, bg: ['#ffffff'], text: '#222222', placeholder: '#e9edf3',
+        radius: 24, slotBorder: { color: '#222222', width: 6 },
+        frame: { inset: 36, width: 4, color: '#222222', radius: 10 }, overlay: 'frames/frame1.png' },
+      { id: 2, name: 'Blush', slots: ONE, bg: ['#ffe3ec', '#ffbfd3'], text: '#8a2a4d', placeholder: 'rgba(255,255,255,.6)',
+        radius: 70, slotBorder: { color: '#ffffff', width: 16 }, deco: 'dots', overlay: 'frames/frame2.png' },
+      { id: 3, name: 'Midnight Gold', slots: ONE, bg: ['#0f1b3d', '#1d3170'], text: '#f3d58a', placeholder: 'rgba(255,255,255,.12)',
+        radius: 12, slotBorder: { color: '#f3d58a', width: 8 },
+        frame: { inset: 40, width: 5, color: '#f3d58a', radius: 0 }, overlay: 'frames/frame3.png' },
+      { id: 4, name: 'Mint Fresh', slots: FOUR, bg: ['#e6fff4', '#b8f0d6'], text: '#1d6b4d', placeholder: 'rgba(255,255,255,.65)',
+        radius: 30, slotBorder: { color: '#ffffff', width: 12 }, deco: 'dots', overlay: 'frames/frame4.png' },
+      { id: 5, name: 'Film Strip', slots: FOUR, bg: ['#111111'], text: '#ffffff', placeholder: '#2b2b2b',
+        radius: 6, slotBorder: { color: '#ffffff', width: 6 }, deco: 'film', overlay: 'frames/frame5.png' },
+      { id: 6, name: 'Sunset', slots: FOUR, bg: ['#ff9a5a', '#ff5e8a', '#7b4bd1'], text: '#ffffff', placeholder: 'rgba(255,255,255,.25)',
+        radius: 28, slotBorder: { color: '#ffffff', width: 10 }, overlay: 'frames/frame6.png' },
+    ],
+  };
+
+  /* ---------- พารามิเตอร์ทดสอบผ่านลิงก์ (ใช้ตอนทดสอบบนแท็บเล็ต) ----------
+     ใส่หลังเครื่องหมาย # เพื่อไม่ให้ค่าถูกส่งไปกับเซิร์ฟเวอร์ และไม่ต้องเก็บในไฟล์:
+       #api=<URL Apps Script /exec>&token=<TOKEN>   กำหนด API และ token
+       &demo=1    ไม่อัปโหลดจริง (ทดสอบ UI อย่างเดียว)
+       &fast=1    นับถอยหลัง 2 วินาที / คำอวยพรสูงสุด 8 วินาที
+       &cam=720   ขอกล้อง 1280x720 (ลดภาระเครื่อง)                              */
+  try {
+    const q = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+    const C = window.CONFIG;
+    if (q.get('api')) C.apiUrl = q.get('api');
+    if (q.get('token')) C.token = q.get('token');
+    if (q.get('demo')) C.apiUrl = '';
+    if (q.get('fast')) { C.photo.countdownSec = 2; C.video.maxSec = 8; }
+    if (q.get('cam') === '720') { C.camera.width = 1280; C.camera.height = 720; }
+  } catch (e) {}
+})();
