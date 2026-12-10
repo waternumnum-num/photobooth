@@ -12,8 +12,8 @@
   ];
 
   window.CONFIG = {
-    eventTitle: 'Our Special Day',            // ชื่องาน (พิมพ์ลงบนกรอบและหน้าแรก)
-    eventSubtitle: 'Thank you for celebrating with us',
+    eventTitle: '#NaNumWedding',            // ชื่องาน (พิมพ์ลงบนกรอบและหน้าแรก)
+    eventSubtitle: '22 DEC 2028 Thank you for celebrating with us',
 
     // URL ของ Apps Script Web App (ลงท้าย /exec) — ถ้ายังไม่ตั้งจะเข้า DEMO MODE (ไม่อัปโหลดจริง)
     apiUrl: 'YOUR_SCRIPT_ID_URL',
@@ -72,17 +72,6 @@
         radius: 6, slotBorder: { color: '#ffffff', width: 6 }, deco: 'film', overlay: 'frames/frame5.png' },
       { id: 6, name: 'Sunset', slots: FOUR, bg: ['#ff9a5a', '#ff5e8a', '#7b4bd1'], text: '#ffffff', placeholder: 'rgba(255,255,255,.25)',
         radius: 28, slotBorder: { color: '#ffffff', width: 10 }, overlay: 'frames/frame6.png' },
-      {
-        id: 7,
-        name: 'Garden Sage (4 รูป)',
-        slots: FOUR,
-        bg: ['#f3f7f4', '#e1ece3'],
-        text: '#36533e',
-        placeholder: 'rgba(255,255,255,0.75)',
-        radius: 24,
-        slotBorder: { color: '#ffffff', width: 6 },
-        overlay: 'frames/wedding_4_sage.png'
-      },
     ],
   };
 
