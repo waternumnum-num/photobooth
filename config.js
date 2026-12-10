@@ -22,6 +22,7 @@
     camera: {
       width: 1920, height: 1080, frameRate: 30,   // ถ้า N250 กระตุก ให้ลดเป็น 1280x720
       deviceLabelHint: 'C922',                    // เลือกกล้องที่ชื่อมีข้อความนี้ (เว้นว่าง '' = กล้องเริ่มต้น)
+      micLabelHint: 'C922',                       // เลือกไมค์ที่ชื่อมีข้อความนี้ (เว้นว่าง '' = ไมค์เริ่มต้น เช่น ไมค์โน้ตบุ๊ก)
       rotate: 0,                                  // 0 = วางกล้องแนวนอนปกติ | 90 หรือ 270 = หมุนกล้องตั้งแนวตั้ง
     },
 
@@ -74,19 +75,45 @@
     ],
   };
 
-  /* ---------- พารามิเตอร์ทดสอบผ่านลิงก์ (ใช้ตอนทดสอบบนแท็บเล็ต) ----------
-     ใส่หลังเครื่องหมาย # เพื่อไม่ให้ค่าถูกส่งไปกับเซิร์ฟเวอร์ และไม่ต้องเก็บในไฟล์:
-       #api=<URL Apps Script /exec>&token=<TOKEN>   กำหนด API และ token
+  /* ---------- ค่าลับ (apiUrl/token) ไม่เก็บใน repo: ส่งผ่านลิงก์ครั้งแรก แล้วเบราว์เซอร์จำไว้ ----------
+     เปิดครั้งแรกด้วยลิงก์:  https://.../photobooth/#api=<URL /exec>&token=<TOKEN>
+       → ระบบเก็บค่าไว้ในเครื่อง (localStorage) แล้ว "ลบออกจากช่อง URL" ทันที
+         (ไม่ค้างในประวัติ/บุ๊กมาร์ก/หน้าจอ) ครั้งต่อไปเปิดลิงก์เปล่า ๆ ได้เลย
+     ตัวเลือกอื่น (ใส่หลัง # ได้ทุกเมื่อ):
+       &forget=1  ลบ api/token ที่จำไว้ในเครื่องนี้
        &demo=1    ไม่อัปโหลดจริง (ทดสอบ UI อย่างเดียว)
        &fast=1    นับถอยหลัง 2 วินาที / คำอวยพรสูงสุด 8 วินาที
-       &cam=720   ขอกล้อง 1280x720 (ลดภาระเครื่อง)                              */
+       &cam=720   ขอกล้อง 1280x720 (ลดภาระเครื่อง)                                           */
   try {
-    const q = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
     const C = window.CONFIG;
-    if (q.get('api')) C.apiUrl = q.get('api');
-    if (q.get('token')) C.token = q.get('token');
+    const ls = {
+      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+      del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+    };
+    const q = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+
+    if (q.get('forget')) { ls.del('pb_api'); ls.del('pb_token'); }
+
+    const newApi = q.get('api'), newToken = q.get('token');
+    if (newApi) ls.set('pb_api', newApi);
+    if (newToken) ls.set('pb_token', newToken);
+
+    const api = newApi || ls.get('pb_api');
+    const token = newToken || ls.get('pb_token');
+    if (api) C.apiUrl = api;
+    if (token) C.token = token;
+
     if (q.get('demo')) C.apiUrl = '';
     if (q.get('fast')) { C.photo.countdownSec = 2; C.video.maxSec = 8; }
     if (q.get('cam') === '720') { C.camera.width = 1280; C.camera.height = 720; }
+
+    // ซ่อนค่าลับออกจาก URL แต่ลบเฉพาะเมื่อเก็บลงเครื่องสำเร็จ (กันกรณีเบราว์เซอร์ปิด localStorage)
+    const saved = (!newApi || ls.get('pb_api') === newApi) && (!newToken || ls.get('pb_token') === newToken);
+    if ((newApi || newToken || q.get('forget')) && saved && window.history && history.replaceState) {
+      ['api', 'token', 'forget'].forEach((k) => q.delete(k));
+      const rest = q.toString();
+      history.replaceState(null, '', location.pathname + (rest ? '#' + rest : ''));
+    }
   } catch (e) {}
 })();

@@ -204,6 +204,7 @@
       const sub = document.createElement('div');
       sub.className = 'sub'; sub.textContent = `${th.slots.length} ภาพ`;
       card.append(cv, lbl, sub);
+      if (th.id === state.themeId) card.classList.add('selected');
       card.addEventListener('click', () => {
         if (state.busy) return;
         state.themeId = th.id;
@@ -307,8 +308,10 @@
     }
     const cam = C.camera;
     const base = { width: { ideal: cam.width }, height: { ideal: cam.height }, frameRate: { ideal: cam.frameRate } };
-    const open = async (video) => {
-      const audio = withAudio ? { echoCancellation: true, noiseSuppression: true } : false;
+    const open = async (video, micId) => {
+      const audio = withAudio
+        ? { echoCancellation: true, noiseSuppression: true, ...(micId ? { deviceId: { exact: micId } } : {}) }
+        : false;
       try {
         return await navigator.mediaDevices.getUserMedia({ video, audio });
       } catch (err) {
@@ -320,16 +323,27 @@
       }
     };
     let stream = await open(base);
-    if (cam.deviceLabelHint) {
+    if (cam.deviceLabelHint || (withAudio && cam.micLabelHint)) {
       try {
         const devs = await navigator.mediaDevices.enumerateDevices();
-        const m = devs.find((d) => d.kind === 'videoinput' && d.label.toLowerCase().includes(cam.deviceLabelHint.toLowerCase()));
-        const cur = stream.getVideoTracks()[0].getSettings().deviceId;
-        if (m && m.deviceId !== cur) {
+        const find = (kind, hint) => hint
+          ? devs.find((d) => d.kind === kind && d.label.toLowerCase().includes(hint.toLowerCase()))
+          : null;
+        const vm = find('videoinput', cam.deviceLabelHint);
+        const am = withAudio ? find('audioinput', cam.micLabelHint) : null;
+        const at = stream.getAudioTracks()[0];
+        const needV = vm && vm.deviceId !== stream.getVideoTracks()[0].getSettings().deviceId;
+        const needA = am && !(at && at.getSettings().deviceId === am.deviceId);
+        if (needV || needA) {
           stream.getTracks().forEach((t) => t.stop());
-          stream = await open({ ...base, deviceId: { exact: m.deviceId } });
+          try {
+            stream = await open(vm ? { ...base, deviceId: { exact: vm.deviceId } } : base, am && am.deviceId);
+          } catch (e2) {
+            console.warn('เปิดอุปกรณ์ตามชื่อไม่สำเร็จ ใช้อุปกรณ์เริ่มต้นแทน', e2);
+            stream = await open(base);
+          }
         }
-      } catch (e) { console.warn('เลือกกล้องตามชื่อไม่สำเร็จ', e); }
+      } catch (e) { console.warn('เลือกกล้อง/ไมค์ตามชื่อไม่สำเร็จ', e); }
     }
     if (sess !== state.session) { stream.getTracks().forEach((t) => t.stop()); throw ABORT; }
     state.cam = stream;
@@ -609,6 +623,119 @@
   /* ---------------------------------------------------------
      ผูกปุ่ม + ระบบ kiosk
   --------------------------------------------------------- */
+  /* ---------------------------------------------------------
+     ดึงค่าตั้งค่า + กรอบจาก Apps Script (Drive) พร้อมแคชไว้ใช้ตอนออฟไลน์
+  --------------------------------------------------------- */
+  async function apiGet(params, timeoutMs) {
+    const url = C.apiUrl + (C.apiUrl.includes('?') ? '&' : '?') +
+      new URLSearchParams({ token: C.token, ...params }).toString();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 20000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      const j = await res.json();
+      if (!j || !j.ok) throw new Error((j && j.error) || 'api error');
+      return j;
+    } finally { clearTimeout(timer); }
+  }
+
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  const frameKey = (id) => 'https://photobooth.local/frame/' + id;
+
+  function setBadge(text) {
+    const b = $('#demo-badge');
+    b.textContent = text;
+    b.hidden = false;
+  }
+
+  // รับเฉพาะค่าที่ปลอดภัยจาก config.json ใน Drive (ไม่ยอมให้เปลี่ยนขนาดผืนผ้าใบ ฯลฯ)
+  function applyRemoteConfig(rc) {
+    if (!rc || typeof rc !== 'object') return;
+    ['eventTitle', 'eventSubtitle'].forEach((k) => { if (typeof rc[k] === 'string') C[k] = rc[k]; });
+    if (rc.qrTarget === 'view' || rc.qrTarget === 'download') C.qrTarget = rc.qrTarget;
+    if (isNum(rc.idleTimeoutSec)) C.idleTimeoutSec = rc.idleTimeoutSec;
+    const allow = {
+      photo: ['countdownSec', 'pauseAfterShotMs', 'quality', 'mirrorPreview', 'mirrorOutput'],
+      video: ['maxSec', 'countdownSec'],
+    };
+    Object.keys(allow).forEach((g) => {
+      if (rc[g] && typeof rc[g] === 'object') {
+        allow[g].forEach((k) => { if (rc[g][k] !== undefined) C[g][k] = rc[g][k]; });
+      }
+    });
+    if (rc.themes && typeof rc.themes === 'object') {
+      C.themes.forEach((th) => {
+        const o = rc.themes[String(th.id)];
+        if (!o || typeof o !== 'object') return;
+        const { slots, id, _overlay, overlay, ...rest } = o;
+        Object.assign(th, rest);
+        if (Array.isArray(slots) && slots.length &&
+            slots.every((s) => s && isNum(s.x) && isNum(s.y) && isNum(s.w) && isNum(s.h))) {
+          th.slots = slots;
+        }
+      });
+    }
+  }
+
+  function imgFromBlob(blob) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('bad frame image'));
+      img.src = URL.createObjectURL(blob);
+    });
+  }
+
+  async function loadRemoteFrame(th, meta, offline) {
+    const id = th.id;
+    let cache = null;
+    try { cache = await caches.open('photobooth-frames'); } catch (e) {}
+    const cachedV = Number(lsGet('pb_fv_' + id) || 0);
+    const fromCache = async () => {
+      if (!cache) return null;
+      const r = await cache.match(frameKey(id)).catch(() => null);
+      return r ? r.blob() : null;
+    };
+    let blob = null;
+    if (cachedV && (offline || (meta && meta.v === cachedV))) blob = await fromCache();
+    if (!blob && meta && !offline) {
+      try {
+        const j = await apiGet({ action: 'frame', n: id }, 60000);
+        const mime = j.mime || 'image/png';
+        blob = await (await fetch('data:' + mime + ';base64,' + j.data)).blob();
+        if (cache) {
+          await cache.put(frameKey(id), new Response(blob, { headers: { 'Content-Type': mime } }));
+          lsSet('pb_fv_' + id, String(j.v));
+        }
+      } catch (e) {
+        console.warn('โหลดกรอบ', id, 'ไม่สำเร็จ ใช้ที่แคชไว้ (ถ้ามี)', e);
+        blob = await fromCache();
+      }
+    }
+    if (!blob) return;
+    try { th._overlay = await imgFromBlob(blob); } catch (e) { console.warn(e); }
+  }
+
+  async function loadRemote() {
+    if (DEMO) return;
+    let data = null, offline = false;
+    try {
+      data = await apiGet({ action: 'config' }, 20000);
+      lsSet('pb_remote', JSON.stringify({ config: data.config, frames: data.frames }));
+    } catch (e) {
+      console.warn('ดึงค่าตั้งค่าจาก Apps Script ไม่สำเร็จ ใช้ค่าที่แคชไว้', e);
+      offline = true;
+      try { data = JSON.parse(lsGet('pb_remote')); } catch (e2) { data = null; }
+    }
+    if (!data) { setBadge('เชื่อมต่อ Drive ไม่ได้: ใช้กรอบตัวอย่าง'); return; }
+    applyRemoteConfig(data.config);
+    await Promise.all(C.themes.map((th) =>
+      loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)));
+    if (offline) setBadge('ออฟไลน์: ใช้กรอบและค่าที่แคชไว้');
+  }
+
   function bind(node, fn) {
     let last = 0;
     node.addEventListener('click', (ev) => {
@@ -673,6 +800,20 @@
     } catch (e) {}
     buildLayoutGrid();
     init();
+    if (DEMO) return;
+
+    // ล็อกปุ่ม Enter จนกว่าจะโหลดกรอบ/ค่าจาก Drive เสร็จ (รอสูงสุด 25 วินาที)
+    const btn = $('#btn-enter');
+    btn.disabled = true; btn.textContent = 'กำลังโหลด...';
+    const refresh = () => {
+      $('#home-title').textContent = C.eventTitle || '';
+      $('#home-sub').textContent = C.eventSubtitle || '';
+      buildLayoutGrid();
+      btn.disabled = false; btn.textContent = 'Enter';
+    };
+    const p = loadRemote().catch((e) => console.warn('loadRemote', e)).then(refresh);
+    await Promise.race([p, new Promise((r) => setTimeout(r, 25000))]);
+    btn.disabled = false; btn.textContent = 'Enter';
   }
 
   boot();
