@@ -74,39 +74,6 @@
         radius: 28, slotBorder: { color: '#ffffff', width: 10 }, overlay: 'frames/frame6.png' },
       {
         id: 7,
-        name: 'Romantic Cream (1 รูป)',
-        slots: ONE,
-        bg: ['#fffaf5', '#f7ede2'],
-        text: '#6e5239',
-        placeholder: '#efe5d8',
-        radius: 28,
-        slotBorder: { color: '#d4af37', width: 4 },
-        overlay: 'frames/wedding_1.png'   // กรอบ 1 รูป: แนะนำเว้นพื้นที่ด้านล่างไว้ใส่รูปบ่าวสาว + ชื่องาน
-      },
-      {
-        id: 8,
-        name: 'Dusty Rose (1 รูป)',
-        slots: ONE,
-        bg: ['#fdf2f4', '#f8dce2'],
-        text: '#7d3f4d',
-        placeholder: 'rgba(255,255,255,0.7)',
-        radius: 40,
-        slotBorder: { color: '#ffffff', width: 8 },
-        overlay: 'frames/wedding_2.png'
-      },
-      {
-        id: 9,
-        name: 'Timeless Gold (4 รูป)',
-        slots: FOUR,
-        bg: ['#fcfaf5', '#f3ead8'],
-        text: '#5c4628',
-        placeholder: '#ebe0c8',
-        radius: 18,
-        slotBorder: { color: '#c9a24e', width: 4 },
-        overlay: 'frames/wedding_4_gold.png' // กรอบ 4 รูป: ใส่รูปบ่าวสาวเล็กๆ ตรงกลางด้านล่างหรือมุมล่าง
-      },
-      {
-        id: 10,
         name: 'Garden Sage (4 รูป)',
         slots: FOUR,
         bg: ['#f3f7f4', '#e1ece3'],
