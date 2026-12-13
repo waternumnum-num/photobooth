@@ -3,7 +3,7 @@
 
   const C = window.CONFIG;
   // หน้าแรก: ภาพพื้นหลังจาก Drive (ตั้งผ่าน config.json: homeBackground ฯลฯ)
-  C.home = Object.assign({ background: '', textColor: '', overlay: '', showTitle: true, buttonPosition: 'center' }, C.home || {});
+  C.home = Object.assign({ background: '', textColor: '', overlay: '', showTitle: true, buttonPosition: 'center', buttonBottom: null, buttonScale: 1, buttonText: 'เริ่ม', buttonColor: '', buttonTextColor: '' }, C.home || {});
   const ABORT = Symbol('abort');
   const FONT = "'Prompt','Leelawadee UI','Noto Sans Thai',Tahoma,sans-serif";
   const W = C.photo.outW, H = C.photo.outH;
@@ -691,6 +691,12 @@
     if (safeCss(rc.homeTextColor)) C.home.textColor = rc.homeTextColor;
     if (safeCss(rc.homeOverlay)) C.home.overlay = rc.homeOverlay;
     if (typeof rc.homeShowTitle === 'boolean') C.home.showTitle = rc.homeShowTitle;
+    if (isNum(rc.homeButtonBottom) && rc.homeButtonBottom >= 0 && rc.homeButtonBottom <= 90) C.home.buttonBottom = rc.homeButtonBottom;
+    if (isNum(rc.homeButtonScale) && rc.homeButtonScale >= 0.4 && rc.homeButtonScale <= 1.6) C.home.buttonScale = rc.homeButtonScale;
+    const safeBg = (v) => typeof v === 'string' && /^[#a-zA-Z0-9(),.%\s-]{1,120}$/.test(v);
+    if (safeBg(rc.homeButtonColor)) C.home.buttonColor = rc.homeButtonColor;
+    if (safeCss(rc.homeButtonTextColor)) C.home.buttonTextColor = rc.homeButtonTextColor;
+    if (typeof rc.homeButtonText === 'string' && rc.homeButtonText.trim() && rc.homeButtonText.length <= 20) C.home.buttonText = rc.homeButtonText.trim();
     if (rc.homeButtonPosition === 'bottom' || rc.homeButtonPosition === 'center') C.home.buttonPosition = rc.homeButtonPosition;
     const allow = {
       photo: ['countdownSec', 'pauseAfterShotMs', 'quality', 'mirrorPreview', 'mirrorOutput'],
@@ -830,7 +836,14 @@
     if (h.textColor) scr.style.setProperty('--home-ink', h.textColor);
     else scr.style.removeProperty('--home-ink');
     $('#screen-home .hero').hidden = h.showTitle === false;
-    scr.classList.toggle('pos-bottom', h.buttonPosition === 'bottom');
+    const bottomMode = h.buttonPosition === 'bottom' || h.buttonBottom !== null;
+    scr.classList.toggle('pos-bottom', bottomMode);
+    if (h.buttonBottom !== null) scr.style.setProperty('--btn-bottom', h.buttonBottom + 'vh'); else scr.style.removeProperty('--btn-bottom');
+    scr.style.setProperty('--btn-scale', String(h.buttonScale));
+    if (h.buttonColor) scr.style.setProperty('--btn-bg', h.buttonColor); else scr.style.removeProperty('--btn-bg');
+    if (h.buttonTextColor) scr.style.setProperty('--btn-ink', h.buttonTextColor); else scr.style.removeProperty('--btn-ink');
+    scr.classList.toggle('custom-btn', !!h.buttonColor);
+    const hb = $('#btn-enter'); if (hb && !hb.disabled) hb.textContent = h.buttonText;
   }
 
   function bind(node, fn) {
@@ -907,11 +920,11 @@
       $('#home-sub').textContent = C.eventSubtitle || '';
       applyHome();
       buildLayoutGrid();
-      btn.disabled = false; btn.textContent = 'Enter';
+      btn.disabled = false; btn.textContent = C.home.buttonText;
     };
     const p = loadRemote().catch((e) => console.warn('loadRemote', e)).then(refresh);
     await Promise.race([p, new Promise((r) => setTimeout(r, 25000))]);
-    btn.disabled = false; btn.textContent = 'Enter';
+    btn.disabled = false; btn.textContent = C.home.buttonText;
   }
 
   boot();

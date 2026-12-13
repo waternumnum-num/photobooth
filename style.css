@@ -25,7 +25,10 @@ body{display:block}
 /* หน้าแรกใช้ภาพจาก Drive เป็นพื้นหลังได้ (ตั้งผ่าน config.json) */
 #screen-home{background-size:cover;background-position:center;background-repeat:no-repeat;color:var(--home-ink,var(--ink))}
 #screen-home .hero p{color:var(--home-ink,#6b6b80)}
-#screen-home.pos-bottom{justify-content:flex-end;padding-bottom:calc(var(--u)*14)}
+#btn-enter{--s:var(--btn-scale,1);font-size:calc(var(--u)*6*var(--s));padding:calc(var(--u)*3.6*var(--s)) calc(var(--u)*17*var(--s))}
+#btn-enter{background:var(--btn-bg,linear-gradient(135deg,#ff6f91,#ff9671));color:var(--btn-ink,#fff)}
+#screen-home.custom-btn #btn-enter{box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*3.5) rgba(60,40,20,.28)}
+#screen-home.pos-bottom{justify-content:flex-end;padding-bottom:var(--btn-bottom,calc(var(--u)*14))}
 
 h1{font-size:calc(var(--u)*10);line-height:1.15;text-align:center;font-weight:700}
 h2{font-size:calc(var(--u)*6);text-align:center;font-weight:700}
