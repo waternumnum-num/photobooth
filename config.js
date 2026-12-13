@@ -60,7 +60,7 @@
     themes: [
       { id: 1, name: 'Classic', slots: ONE, bg: ['#ffffff'], text: '#222222', placeholder: '#e9edf3',
         radius: 24, slotBorder: { color: '#222222', width: 6 },
-        frame: { inset: 36, width: 4, color: '#222222', radius: 10 }, overlay: 'frames/frame1.png' },
+        frame: { inset: 36, width: 4, color: '#222222', radius: 10 }, overlay: 'frames/frame1.JPG'},
       { id: 2, name: 'Blush', slots: ONE, bg: ['#ffe3ec', '#ffbfd3'], text: '#8a2a4d', placeholder: 'rgba(255,255,255,.6)',
         radius: 70, slotBorder: { color: '#ffffff', width: 16 }, deco: 'dots', overlay: 'frames/frame2.png' },
       { id: 3, name: 'Midnight Gold', slots: ONE, bg: ['#0f1b3d', '#1d3170'], text: '#f3d58a', placeholder: 'rgba(255,255,255,.12)',
