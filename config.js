@@ -12,8 +12,8 @@
   ];
 
   window.CONFIG = {
-    eventTitle: '#NaNumWedding',            // ชื่องาน (พิมพ์ลงบนกรอบและหน้าแรก)
-    eventSubtitle: '22 DEC 2028 Thank you for celebrating with us',
+    eventTitle: 'Our Special Day',            // ชื่องาน (พิมพ์ลงบนกรอบและหน้าแรก)
+    eventSubtitle: 'Thank you for celebrating with us',
 
     // URL ของ Apps Script Web App (ลงท้าย /exec) — ถ้ายังไม่ตั้งจะเข้า DEMO MODE (ไม่อัปโหลดจริง)
     apiUrl: 'YOUR_SCRIPT_ID_URL',

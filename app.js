@@ -137,6 +137,28 @@
     ctx.globalAlpha = 1;
   }
 
+  // ภาพประกอบจาก Drive (เช่น ภาพบ่าวสาว) ที่โหลดแล้ว: { 'couple1.jpg': Image }
+  const assetImgs = {};
+
+  // วาดภาพลงกรอบสี่เหลี่ยม (มุมโค้ง/วงกลมได้) แบบ cover หรือ contain
+  function drawFitted(ctx, img, o) {
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    ctx.save();
+    rr(ctx, o.x, o.y, o.w, o.h, o.radius || 0);
+    ctx.clip();
+    const sc = o.fit === 'contain' ? Math.min(o.w / iw, o.h / ih) : Math.max(o.w / iw, o.h / ih);
+    const dw = iw * sc, dh = ih * sc;
+    const fx = isNum(o.focusX) ? o.focusX : 0.5;   // 0..1 เลื่อนจุดโฟกัสเมื่อภาพถูกครอป
+    const fy = isNum(o.focusY) ? o.focusY : 0.5;
+    ctx.drawImage(img, o.x + (o.w - dw) * fx, o.y + (o.h - dh) * fy, dw, dh);
+    ctx.restore();
+    if (o.border && o.border.width) {
+      ctx.strokeStyle = o.border.color; ctx.lineWidth = o.border.width;
+      rr(ctx, o.x, o.y, o.w, o.h, o.radius || 0); ctx.stroke();
+    }
+  }
+
   // o = { shots: [canvas], liveIndex: number }
   function compose(ctx, th, scale, o) {
     o = o || {};
@@ -146,6 +168,11 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     paintBackground(ctx, th);
+
+    (th.images || []).forEach((im) => {
+      const img = assetImgs[im.name];
+      if (img) drawFitted(ctx, img, im);
+    });
 
     th.slots.forEach((s, i) => {
       ctx.save();
@@ -624,7 +651,7 @@
      ผูกปุ่ม + ระบบ kiosk
   --------------------------------------------------------- */
   /* ---------------------------------------------------------
-     ดึงค่าตั้งค่า + กรอบจาก Apps Script (Drive) พร้อมแคชไว้ใช้ตอนออฟไลน์
+     ดึงค่าตั้งค่า + กรอบ + ภาพประกอบ (เช่น ภาพบ่าวสาว) จาก Apps Script (Drive) พร้อมแคช
   --------------------------------------------------------- */
   async function apiGet(params, timeoutMs) {
     const url = C.apiUrl + (C.apiUrl.includes('?') ? '&' : '?') +
@@ -669,8 +696,21 @@
       C.themes.forEach((th) => {
         const o = rc.themes[String(th.id)];
         if (!o || typeof o !== 'object') return;
-        const { slots, id, _overlay, overlay, ...rest } = o;
+        const { slots, id, _overlay, overlay, images, ...rest } = o;
         Object.assign(th, rest);
+        if (Array.isArray(images)) {
+          th.images = images
+            .filter((im) => im && typeof im.name === 'string' && isNum(im.x) && isNum(im.y) && isNum(im.w) && isNum(im.h))
+            .slice(0, 8)
+            .map((im) => ({
+              name: im.name, x: im.x, y: im.y, w: im.w, h: im.h,
+              fit: im.fit === 'contain' ? 'contain' : 'cover',
+              radius: isNum(im.radius) ? im.radius : 0,
+              focusX: im.focusX, focusY: im.focusY,
+              border: im.border && isNum(im.border.width) && typeof im.border.color === 'string'
+                ? { color: im.border.color, width: im.border.width } : null,
+            }));
+        }
         if (Array.isArray(slots) && slots.length &&
             slots.every((s) => s && isNum(s.x) && isNum(s.y) && isNum(s.w) && isNum(s.h))) {
           th.slots = slots;
@@ -688,34 +728,52 @@
     });
   }
 
-  async function loadRemoteFrame(th, meta, offline) {
-    const id = th.id;
+  // ดึงภาพจาก Apps Script พร้อมแคช (Cache API) ใช้ที่แคชไว้เมื่อเวอร์ชันตรงหรือออฟไลน์
+  // opt = { cacheUrl, verKey, meta, offline, params, label }
+  async function loadCachedImage(opt) {
     let cache = null;
     try { cache = await caches.open('photobooth-frames'); } catch (e) {}
-    const cachedV = Number(lsGet('pb_fv_' + id) || 0);
+    const cachedV = Number(lsGet(opt.verKey) || 0);
     const fromCache = async () => {
       if (!cache) return null;
-      const r = await cache.match(frameKey(id)).catch(() => null);
+      const r = await cache.match(opt.cacheUrl).catch(() => null);
       return r ? r.blob() : null;
     };
     let blob = null;
-    if (cachedV && (offline || (meta && meta.v === cachedV))) blob = await fromCache();
-    if (!blob && meta && !offline) {
+    if (cachedV && (opt.offline || (opt.meta && opt.meta.v === cachedV))) blob = await fromCache();
+    if (!blob && opt.meta && !opt.offline) {
       try {
-        const j = await apiGet({ action: 'frame', n: id }, 60000);
+        const j = await apiGet(opt.params, 60000);
         const mime = j.mime || 'image/png';
         blob = await (await fetch('data:' + mime + ';base64,' + j.data)).blob();
         if (cache) {
-          await cache.put(frameKey(id), new Response(blob, { headers: { 'Content-Type': mime } }));
-          lsSet('pb_fv_' + id, String(j.v));
+          await cache.put(opt.cacheUrl, new Response(blob, { headers: { 'Content-Type': mime } }));
+          lsSet(opt.verKey, String(j.v));
         }
       } catch (e) {
-        console.warn('โหลดกรอบ', id, 'ไม่สำเร็จ ใช้ที่แคชไว้ (ถ้ามี)', e);
+        console.warn('โหลด', opt.label, 'ไม่สำเร็จ ใช้ที่แคชไว้ (ถ้ามี)', e);
         blob = await fromCache();
       }
     }
-    if (!blob) return;
-    try { th._overlay = await imgFromBlob(blob); } catch (e) { console.warn(e); }
+    if (!blob) return null;
+    try { return await imgFromBlob(blob); } catch (e) { console.warn(e); return null; }
+  }
+
+  async function loadRemoteFrame(th, meta, offline) {
+    const img = await loadCachedImage({
+      cacheUrl: frameKey(th.id), verKey: 'pb_fv_' + th.id, meta, offline,
+      params: { action: 'frame', n: th.id }, label: 'กรอบ ' + th.id,
+    });
+    if (img) th._overlay = img;
+  }
+
+  async function loadRemoteAsset(name, meta, offline) {
+    const img = await loadCachedImage({
+      cacheUrl: 'https://photobooth.local/asset/' + encodeURIComponent(name),
+      verKey: 'pb_av_' + name, meta, offline,
+      params: { action: 'asset', name }, label: 'ภาพ ' + name,
+    });
+    if (img) assetImgs[name] = img;
   }
 
   async function loadRemote() {
@@ -723,7 +781,7 @@
     let data = null, offline = false;
     try {
       data = await apiGet({ action: 'config' }, 20000);
-      lsSet('pb_remote', JSON.stringify({ config: data.config, frames: data.frames }));
+      lsSet('pb_remote', JSON.stringify({ config: data.config, frames: data.frames, assets: data.assets }));
     } catch (e) {
       console.warn('ดึงค่าตั้งค่าจาก Apps Script ไม่สำเร็จ ใช้ค่าที่แคชไว้', e);
       offline = true;
@@ -731,9 +789,19 @@
     }
     if (!data) { setBadge('เชื่อมต่อ Drive ไม่ได้: ใช้กรอบตัวอย่าง'); return; }
     applyRemoteConfig(data.config);
-    await Promise.all(C.themes.map((th) =>
-      loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)));
+    const names = new Set();
+    C.themes.forEach((th) => (th.images || []).forEach((im) => names.add(im.name)));
+    const missing = [];
+    await Promise.all([
+      ...C.themes.map((th) => loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)),
+      ...Array.from(names).map((n) => {
+        const meta = data.assets && data.assets[n];
+        if (!meta && !offline) { missing.push(n); return null; }
+        return loadRemoteAsset(n, meta, offline);
+      }),
+    ]);
     if (offline) setBadge('ออฟไลน์: ใช้กรอบและค่าที่แคชไว้');
+    else if (missing.length) setBadge('ไม่พบไฟล์ในโฟลเดอร์ Frames: ' + missing.join(', '));
   }
 
   function bind(node, fn) {
