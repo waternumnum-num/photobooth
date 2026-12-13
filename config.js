@@ -57,10 +57,10 @@
     /* กรอบ 6 แบบ: 1-3 = 1 ภาพ, 4-6 = 4 ภาพ
        ใช้กรอบของคุณเอง: ใส่ overlay เป็น PNG โปร่งใส 1200x1800 เช่น 'frames/frame1.png'
        (ถ้าไม่มีไฟล์ จะใช้กรอบที่วาดด้วยโค้ดแทนอัตโนมัติ) */
-    themes: [
+    /*themes: [
       { id: 1, name: 'Classic', slots: ONE, bg: ['#ffffff'], text: '#222222', placeholder: '#e9edf3',
         radius: 24, slotBorder: { color: '#222222', width: 6 },
-        frame: { inset: 36, width: 4, color: '#222222', radius: 10 }, overlay: 'frames/frame1.png'},
+        frame: { inset: 36, width: 4, color: '#222222', radius: 10 }, overlay: 'frames/frame1.png' },
       { id: 2, name: 'Blush', slots: ONE, bg: ['#ffe3ec', '#ffbfd3'], text: '#8a2a4d', placeholder: 'rgba(255,255,255,.6)',
         radius: 70, slotBorder: { color: '#ffffff', width: 16 }, deco: 'dots', overlay: 'frames/frame2.png' },
       { id: 3, name: 'Midnight Gold', slots: ONE, bg: ['#0f1b3d', '#1d3170'], text: '#f3d58a', placeholder: 'rgba(255,255,255,.12)',
@@ -72,8 +72,53 @@
         radius: 6, slotBorder: { color: '#ffffff', width: 6 }, deco: 'film', overlay: 'frames/frame5.png' },
       { id: 6, name: 'Sunset', slots: FOUR, bg: ['#ff9a5a', '#ff5e8a', '#7b4bd1'], text: '#ffffff', placeholder: 'rgba(255,255,255,.25)',
         radius: 28, slotBorder: { color: '#ffffff', width: 10 }, overlay: 'frames/frame6.png' },
+    ],*/
+
+    themes: [
+      { 
+        id: 1, name: 'Pure Ivory', slots: ONE, 
+        bg: ['#faf8f5'], text: '#2c2c2c', placeholder: '#efece6',
+        radius: 0, slotBorder: { color: '#dcd6cd', width: 3 },
+        frame: { inset: 48, width: 2, color: '#dcd6cd', radius: 0 }, 
+        overlay: 'frames/frame1.png' 
+      },
+      { 
+        id: 2, name: 'Warm Sand', slots: ONE, 
+        bg: ['#f3ece1', '#e6dccd'], text: '#5c4d3c', placeholder: 'rgba(255,255,255,.7)',
+        radius: 24, slotBorder: { color: '#ffffff', width: 14 },
+        overlay: 'frames/frame2.png' 
+      },
+      { 
+        id: 3, name: 'Sage Minimal', slots: ONE, 
+        bg: ['#eef1ec'], text: '#3d4a3e', placeholder: '#ffffff',
+        radius: 8, slotBorder: { color: '#9aa899', width: 4 },
+        frame: { inset: 40, width: 2, color: '#9aa899', radius: 4 }, 
+        overlay: 'frames/frame3.png' 
+      },
+      { 
+        id: 4, name: 'Champagne Gold', slots: FOUR, 
+        bg: ['#fcfaf7'], text: '#8c7355', placeholder: '#f2ede4',
+        radius: 12, slotBorder: { color: '#c5b093', width: 4 },
+        frame: { inset: 36, width: 3, color: '#c5b093', radius: 8 }, 
+        overlay: 'frames/frame4.png' 
+      },
+      { 
+        id: 5, name: 'Modern Noir', slots: FOUR, 
+        bg: ['#1c1c1c'], text: '#f5f2eb', placeholder: '#2e2e2e',
+        radius: 0, slotBorder: { color: '#f5f2eb', width: 4 },
+        overlay: 'frames/frame5.png' 
+      },
+      { 
+        id: 6, name: 'Dusty Rose', slots: FOUR, 
+        bg: ['#f7ebeb', '#edd8d8'], text: '#6e4e4e', placeholder: 'rgba(255,255,255,.75)',
+        radius: 20, slotBorder: { color: '#ffffff', width: 10 },
+        overlay: 'frames/frame6.png' 
+      },
     ],
+
   };
+
+
 
   /* ---------- ค่าลับ (apiUrl/token) ไม่เก็บใน repo: ส่งผ่านลิงก์ครั้งแรก แล้วเบราว์เซอร์จำไว้ ----------
      เปิดครั้งแรกด้วยลิงก์:  https://.../photobooth/#api=<URL /exec>&token=<TOKEN>
