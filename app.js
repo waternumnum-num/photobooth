@@ -685,9 +685,6 @@
   function applyRemoteConfig(rc) {
     if (!rc || typeof rc !== 'object') return;
     ['eventTitle', 'eventSubtitle'].forEach((k) => { if (typeof rc[k] === 'string') C[k] = rc[k]; });
-    if (typeof rc.homeBackground === 'string') {
-      C.homeBackground = rc.homeBackground.trim();
-    }
     if (rc.qrTarget === 'view' || rc.qrTarget === 'download') C.qrTarget = rc.qrTarget;
     if (isNum(rc.idleTimeoutSec)) C.idleTimeoutSec = rc.idleTimeoutSec;
     const allow = {
