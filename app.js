@@ -974,4 +974,22 @@ async function applyHomeBackground(name, data, offline) {
 }
 
 // 3) ใน loadRemote() หลัง await Promise.all([...]) ให้เรียก:
+await Promise.all([
+  ...C.themes.map((th) => loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)),
+  ...Array.from(names).map((n) => {
+    const meta = data.assets && data.assets[n];
+    if (!meta && !offline) {
+      missing.push(n);
+      return null;
+    }
+    return loadRemoteAsset(n, meta, offline);
+  }),
+]);
+
+// วางตรงนี้ (อยู่ข้างใน async function loadRemote())
 await applyHomeBackground(C.homeBackground, data, offline);
+
+if (typeof buildLayoutGrid === 'function') {
+  buildLayoutGrid();
+}
+
