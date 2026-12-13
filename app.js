@@ -205,8 +205,12 @@
     if (th._overlay) ctx.drawImage(th._overlay, 0, 0, W, H);
     ctx.restore();
   }
-
+  
   function loadOverlay(th) {
+    return Promise.resolve();
+  }
+
+  /*function loadOverlay(th) {
     return new Promise((res) => {
       if (!th.overlay) return res();
       const img = new Image();
@@ -214,7 +218,7 @@
       img.onerror = () => { th._overlay = null; res(); };
       img.src = th.overlay + '?v=' + Date.now();
     });
-  }
+  }*/
 
   function buildLayoutGrid() {
     const grid = $('#layout-grid');
