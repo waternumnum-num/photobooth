@@ -205,7 +205,7 @@
     if (th._overlay) ctx.drawImage(th._overlay, 0, 0, W, H);
     ctx.restore();
   }
-  
+
   function loadOverlay(th) {
     return Promise.resolve();
   }
@@ -791,21 +791,44 @@
       offline = true;
       try { data = JSON.parse(lsGet('pb_remote')); } catch (e2) { data = null; }
     }
-    if (!data) { setBadge('เชื่อมต่อ Drive ไม่ได้: ใช้กรอบตัวอย่าง'); return; }
+    if (!data) {
+      setBadge('เชื่อมต่อ Drive ไม่ได้: ใช้กรอบตัวอย่าง');
+      return;
+    }
+
     applyRemoteConfig(data.config);
+
+    const frameFileNames = new Set(
+      C.themes.map((th) => `frame${th.id}.png`.toLowerCase())
+    );
     const names = new Set();
-    C.themes.forEach((th) => (th.images || []).forEach((im) => names.add(im.name)));
+    C.themes.forEach((th) => {
+      (th.images || []).forEach((im) => {
+        if (!frameFileNames.has(String(im.name || '').toLowerCase())) {
+          names.add(im.name);
+        }
+      });
+    });
+
     const missing = [];
     await Promise.all([
       ...C.themes.map((th) => loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)),
       ...Array.from(names).map((n) => {
         const meta = data.assets && data.assets[n];
-        if (!meta && !offline) { missing.push(n); return null; }
+        if (!meta && !offline) {
+          missing.push(n);
+          return null;
+        }
         return loadRemoteAsset(n, meta, offline);
       }),
     ]);
+
+    if (typeof buildLayoutGrid === 'function') {
+      buildLayoutGrid();
+    }
+
     if (offline) setBadge('ออฟไลน์: ใช้กรอบและค่าที่แคชไว้');
-    else if (missing.length) setBadge('ไม่พบไฟล์ในโฟลเดอร์ Frames: ' + missing.join(', '));
+    else if (missing.length) setBadge('ไม่พบไฟล์ภาพประกอบในโฟลเดอร์ frames: ' + missing.join(', '));
   }
 
   function bind(node, fn) {
