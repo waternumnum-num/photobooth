@@ -685,6 +685,9 @@
   function applyRemoteConfig(rc) {
     if (!rc || typeof rc !== 'object') return;
     ['eventTitle', 'eventSubtitle'].forEach((k) => { if (typeof rc[k] === 'string') C[k] = rc[k]; });
+    if (typeof rc.homeBackground === 'string') {
+      C.homeBackground = rc.homeBackground.trim();
+    }
     if (rc.qrTarget === 'view' || rc.qrTarget === 'download') C.qrTarget = rc.qrTarget;
     if (isNum(rc.idleTimeoutSec)) C.idleTimeoutSec = rc.idleTimeoutSec;
     const allow = {
@@ -913,83 +916,3 @@
 
   boot();
 })();
-
-// 1) ใน applyRemoteConfig(rc) ให้เพิ่มบรรทัดนี้:
-if (typeof rc.homeBackground === 'string') {
-  C.homeBackground = rc.homeBackground.trim();
-}
-
-// 2) เพิ่มฟังก์ชันตั้งค่าภาพพื้นหลังหน้าแรก (ดึงจาก asset ในโฟลเดอร์ frames ของ Drive)
-async function applyHomeBackground(name, data, offline) {
-  const homeEl = $('#screen-home');
-  if (!homeEl) return;
-
-  if (!name) {
-    homeEl.style.backgroundImage = '';
-    homeEl.classList.remove('has-bg');
-    return;
-  }
-
-  const meta = data && data.assets && data.assets[name];
-  if (!meta && !offline) {
-    console.warn('ไม่พบไฟล์พื้นหลังหน้าแรกในโฟลเดอร์ frames:', name);
-    return;
-  }
-
-  let cache = null;
-  try { cache = await caches.open('photobooth-frames'); } catch (e) {}
-  const cacheUrl = 'https://photobooth.local/asset/' + encodeURIComponent(name);
-  const verKey = 'pb_av_' + name;
-  const cachedV = Number(lsGet(verKey) || 0);
-
-  let blob = null;
-  if (cache && cachedV && (offline || (meta && meta.v === cachedV))) {
-    const r = await cache.match(cacheUrl).catch(() => null);
-    if (r) blob = await r.blob();
-  }
-
-  if (!blob && meta && !offline) {
-    try {
-      const j = await apiGet({ action: 'asset', name }, 60000);
-      const mime = j.mime || 'image/jpeg';
-      blob = await (await fetch('data:' + mime + ';base64,' + j.data)).blob();
-      if (cache) {
-        await cache.put(cacheUrl, new Response(blob, { headers: { 'Content-Type': mime } }));
-        lsSet(verKey, String(j.v));
-      }
-    } catch (e) {
-      console.warn('โหลดภาพพื้นหลังหน้าแรกไม่สำเร็จ', e);
-      if (cache) {
-        const r = await cache.match(cacheUrl).catch(() => null);
-        if (r) blob = await r.blob();
-      }
-    }
-  }
-
-  if (blob) {
-    const objUrl = URL.createObjectURL(blob);
-    homeEl.style.backgroundImage = `url("${objUrl}")`;
-    homeEl.classList.add('has-bg');
-  }
-}
-
-// 3) ใน loadRemote() หลัง await Promise.all([...]) ให้เรียก:
-await Promise.all([
-  ...C.themes.map((th) => loadRemoteFrame(th, data.frames && data.frames[String(th.id)], offline)),
-  ...Array.from(names).map((n) => {
-    const meta = data.assets && data.assets[n];
-    if (!meta && !offline) {
-      missing.push(n);
-      return null;
-    }
-    return loadRemoteAsset(n, meta, offline);
-  }),
-]);
-
-// วางตรงนี้ (อยู่ข้างใน async function loadRemote())
-await applyHomeBackground(C.homeBackground, data, offline);
-
-if (typeof buildLayoutGrid === 'function') {
-  buildLayoutGrid();
-}
-
